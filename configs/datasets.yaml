@@ -1,0 +1,27 @@
+# Arrow datasets written by: python -m recall.prepare_data --output-dir data
+# The original experiments evaluate SST2, SQuAD2.0 and MedMCQA on their
+# publicly labeled validation split; their test paths therefore use that split.
+sst2:
+  train: data/sst2/train
+  validation: data/sst2/validation
+  test: data/sst2/validation
+
+squad20:
+  train: data/squad20/train
+  validation: data/squad20/validation
+  test: data/squad20/validation
+
+medmcqa:
+  train: data/medmcqa/train
+  validation: data/medmcqa/validation
+  test: data/medmcqa/validation
+
+iwslt2017-en-fr:
+  train: data/iwslt2017-en-fr/train
+  validation: data/iwslt2017-en-fr/validation
+  test: data/iwslt2017-en-fr/test
+
+race:
+  train: data/race/train
+  validation: data/race/validation
+  test: data/race/test

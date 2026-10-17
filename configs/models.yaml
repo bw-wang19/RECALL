@@ -1,0 +1,14 @@
+# Full checkpoints must share architecture, tokenizer, and parameter names.
+# For LoRA training, export adapters into full checkpoints before merging.
+qwen2-7b-instruct:
+  huggingface_id: Qwen/Qwen2-7B-Instruct
+qwen2-7b-sst2:
+  local_path: checkpoints/qwen2-7b/sst2
+qwen2-7b-squad20:
+  local_path: checkpoints/qwen2-7b/squad20
+qwen2-7b-medmcqa:
+  local_path: checkpoints/qwen2-7b/medmcqa
+qwen2-7b-iwslt:
+  local_path: checkpoints/qwen2-7b/iwslt2017-en-fr
+qwen2-7b-race:
+  local_path: checkpoints/qwen2-7b/race

@@ -1,0 +1,2 @@
+-r requirements.txt
+llamafactory[torch,deepspeed]==0.9.3

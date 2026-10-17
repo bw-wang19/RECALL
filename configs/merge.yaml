@@ -1,0 +1,9 @@
+models:
+  - qwen2-7b-sst2
+  - qwen2-7b-squad20
+  - qwen2-7b-medmcqa
+  - qwen2-7b-iwslt
+  - qwen2-7b-race
+models_info: configs/models.yaml
+weights_info: outputs/features/typical_features/weights_info.pkl
+save_pth: outputs/models/recall-qwen2-7b

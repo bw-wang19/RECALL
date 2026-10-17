@@ -1,0 +1,13 @@
+model: qwen2-7b-medmcqa
+dataset: medmcqa
+models_info: configs/models.yaml
+datasets_info: configs/datasets.yaml
+split: train
+feature_save_pth: outputs/features
+target_layer: all
+pooling_type: mean
+sample_type: all
+batch_size: 8
+max_length: 512
+device: auto
+use_amp: true

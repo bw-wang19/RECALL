@@ -1,0 +1,9 @@
+feature_save_pth: outputs/features/qwen2-7b-medmcqa_medmcqa_mean
+cluster_alg: kmeans
+n_clusters: 20
+k_nearest: 1
+random_state: 42
+centroids: true
+random_select: false
+plot: false
+tsne_dim: 2

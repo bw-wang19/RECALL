@@ -1,0 +1,43 @@
+# Run from the repository root:
+# llamafactory-cli train configs/training/lora_sft.yaml
+model_name_or_path: Qwen/Qwen2-7B-Instruct
+template: qwen
+
+stage: sft
+do_train: true
+finetuning_type: lora
+lora_rank: 4
+lora_dropout: 0.0
+lora_target: all
+
+# Change dataset and output_dir for each task expert.
+# Options: sst2, squad20, medmcqa, iwslt2017-en-fr, race
+dataset: sst2
+dataset_dir: data
+cutoff_len: 2048
+max_samples: 60000
+preprocessing_num_workers: 8
+val_size: 0.01
+
+output_dir: outputs/adapters/qwen2-7b/sst2
+logging_steps: 5
+save_steps: 100
+eval_strategy: steps
+eval_steps: 50
+plot_loss: true
+report_to: none
+
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 8
+learning_rate: 5.0e-5
+num_train_epochs: 30.0
+lr_scheduler_type: cosine
+warmup_ratio: 0.01
+optim: adamw_torch
+fp16: true
+bf16: false
+seed: 42
+
+# For multi-GPU training, use FORCE_TORCHRUN=1 and uncomment this line.
+# deepspeed: configs/training/ds_zero3_offload.json

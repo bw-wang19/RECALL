@@ -1,0 +1,22 @@
+# Run all stages. Select a subset to resume from existing artifacts.
+stage_sequence: [1, 2, 3, 4, 5, 6, 7]
+dataset: medmcqa
+main_model: qwen2-7b-medmcqa
+merge_models:
+  - qwen2-7b-sst2
+  - qwen2-7b-squad20
+  - qwen2-7b-medmcqa
+  - qwen2-7b-iwslt
+  - qwen2-7b-race
+models_info: configs/models.yaml
+datasets_info: configs/datasets.yaml
+feature_config_pth: configs/feature.yaml
+cluster_config_pth: configs/cluster.yaml
+feature_pth: outputs/features
+typical_dataset_pth: outputs/typical
+save_pth: outputs/models
+n_clusters: 20
+random_select: false
+similarity_method: rbf
+# Increase for torchrun; use CUDA_VISIBLE_DEVICES to select GPUs.
+nproc_per_node: 1

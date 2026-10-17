@@ -1,0 +1,39 @@
+# Local data, model checkpoints, and generated outputs
+/data/
+/checkpoints/
+/outputs/
+/model_zoo/
+/dataset_zoo/
+/saves/
+/logs/
+wandb/
+.cache/
+*.log
+*.pt
+*.pth
+*.pkl
+*.npy
+*.npz
+*.safetensors
+*.bin
+*.arrow
+
+# Local environments and credentials
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.env
+.env.*
+.DS_Store
+.idea/
+.vscode/
+
+# Research documents and archives
+*.pdf
+*.docx
+*.pptx
+*.xlsx
+*.zip
+*.tgn
+*.ipynb

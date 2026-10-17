@@ -1,0 +1,9 @@
+torch==2.6.0
+transformers==4.49.0
+datasets==3.3.2
+pyarrow==19.0.1
+numpy>=1.26,<2
+scikit-learn==1.6.1
+PyYAML>=6.0,<7
+safetensors>=0.4.3
+sentencepiece>=0.2.0
