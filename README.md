@@ -1,14 +1,50 @@
+<div align="center">
+
 # RECALL
 
-**REpresentation-aligned Catastrophic-forgetting ALLeviation via Hierarchical Model Merging**
+### REpresentation-aligned Catastrophic-forgetting ALLeviation<br>via Hierarchical Model Merging
 
-Implementation of the EMNLP 2025 paper [RECALL: REpresentation-aligned Catastrophic-forgetting ALLeviation via Hierarchical Model Merging](https://aclanthology.org/2025.emnlp-main.829/).
+**EMNLP 2025**
 
-RECALL merges task-specific language models using similarities between their hidden representations. It selects representative examples from the **current task**, compares candidate models layer by layer, and uses those similarities to weight parameter fusion. Historical task data is not required.
+[Bowen Wang](https://github.com/bw-wang19)<sup>*</sup>, Haiyuan Wan<sup>*</sup>, Liwen Shi, Chen Yang, Peng He, Yue Ma, Haochen Han,<br>
+Wenhao Li, Tiao Tan, Yongjian Li, Fangming Liu, Yifan Gong, Sheng Zhang
 
-## Installation
+<sup>*</sup>Equal contribution
 
-Use Python 3.10–3.12. The core dependencies are PyTorch 2.6, Transformers 4.49 and Datasets 3.3.
+[![Paper](https://img.shields.io/badge/Paper-ACL_Anthology-b31b1b)](https://aclanthology.org/2025.emnlp-main.829/)
+[![PDF](https://img.shields.io/badge/PDF-Read_the_paper-2563eb)](https://aclanthology.org/2025.emnlp-main.829.pdf)
+[![License](https://img.shields.io/badge/License-Apache_2.0-green)](LICENSE)
+
+[Overview](#overview) · [Getting Started](#getting-started) · [Usage Guide](docs/usage.md) · [Citation](#citation)
+
+**Official code for our EMNLP 2025 paper.**
+
+</div>
+
+<p align="center">
+  <img src="assets/main.svg" alt="RECALL selects typical samples, compares layer-wise model representations, and adaptively merges task knowledge into one model." width="100%">
+</p>
+<p align="center">
+  <em>Overview of RECALL: from representative samples and layer-wise representation similarity to adaptive hierarchical model merging.</em>
+</p>
+
+## Overview
+
+We introduce **RECALL**, a representation-aware model merging framework for alleviating catastrophic forgetting in large language models. We use hidden representations as proxies for learned knowledge and adaptively fuse task-specific capabilities into a single model, **without revisiting historical task data**.
+
+RECALL connects representation alignment with parameter fusion in three steps:
+
+1. **Select typical samples.** Cluster the reference model's hidden representations on the current task and select samples nearest to each centroid.
+2. **Compare knowledge across models.** Measure layer-wise representation similarity between the newly fine-tuned model and candidate checkpoints on the selected samples.
+3. **Merge adaptively by layer.** Turn these similarities into merging weights and fuse model parameters to preserve shared knowledge while incorporating task-specific capabilities.
+
+We study multi-expert merging and sequential continual learning across **SST-2, SQuAD 2.0, MedMCQA, IWSLT2017 English–French, and RACE**, using **Llama-2-7B-chat** and **Qwen2-7B-Instruct**. See our [paper](https://aclanthology.org/2025.emnlp-main.829/) for the experiments and analysis.
+
+## Getting Started
+
+### Installation
+
+Use Python 3.10–3.12.
 
 ```bash
 git clone https://github.com/bw-wang19/RECALL.git
@@ -18,26 +54,9 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-For CPU-only use, install PyTorch from its CPU index before the remaining requirements:
+### 1. Prepare task data
 
-```bash
-pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
-pip install -r requirements.txt
-```
-
-Optional clustering plots require `pip install matplotlib`.
-
-## Small end-to-end example
-
-```bash
-python scripts/smoke_test.py
-```
-
-This downloads a tiny random Llama checkpoint, creates two small candidate models and seven example instructions, and runs all seven stages on the CPU. It checks sample counts, normalized weights, the merged parameters, and model reload and generation. Generated files are placed in `outputs/smoke/`.
-
-This example checks the implementation; a random model does not provide meaningful task accuracy.
-
-## Prepare task data
+We provide preprocessing for all five tasks:
 
 ```bash
 python -m recall.prepare_data \
@@ -45,109 +64,54 @@ python -m recall.prepare_data \
   --output-dir data
 ```
 
-The task prompts follow the original preprocessing code. Each labeled split is saved both as a Hugging Face dataset directory, such as `data/medmcqa/train/`, and as Alpaca JSONL, such as `data/medmcqa/train.jsonl`. The command also creates `data/dataset_info.json` for LLaMA-Factory. Add `--max-samples 100` for a small subset per split.
+This writes Hugging Face dataset directories, Alpaca JSONL files, and a LLaMA-Factory dataset registry under `data/`. Dataset paths are configured in [`configs/datasets.yaml`](configs/datasets.yaml).
 
-| Task | Dataset | Evaluation split in the supplied registry |
-| --- | --- | --- |
-| Sentiment classification | SST-2 | validation |
-| Question answering | SQuAD 2.0 | validation |
-| Medical multiple choice | MedMCQA | validation |
-| English-to-French translation | IWSLT2017 | test |
-| Reading comprehension | RACE | test |
+### 2. Prepare task experts
 
-SST-2 and MedMCQA public test labels are unavailable, so preprocessing keeps their train and validation splits. IWSLT2017 uses the official converted Parquet revision. Configure prepared dataset directories in `configs/datasets.yaml`.
-
-## Prepare model checkpoints
-
-Candidates must be **full checkpoints** with the same Llama/Qwen2 architecture, parameter layout, tokenizer, and source initialization. Export LoRA adapters into full checkpoints before merging.
-
-The optional training configuration uses Qwen2-7B-Instruct and LLaMA-Factory:
-
-```bash
-pip install -r requirements-training.txt
-llamafactory-cli train configs/training/lora_sft.yaml
-llamafactory-cli export configs/training/export_lora.yaml
-```
-
-The supplied example trains SST-2. Change `dataset`, `max_samples`, and `output_dir` in the training YAML and the corresponding adapter/export paths in the export YAML for each expert. Hyperparameters are examples to adapt to your hardware and task. Multi-GPU training can use `FORCE_TORCHRUN=1` and the supplied DeepSpeed configuration.
-
-Register checkpoints in `configs/models.yaml`. Local paths are relative to the repository root; Hugging Face repository IDs use `huggingface_id`:
+Register the full task checkpoints in [`configs/models.yaml`](configs/models.yaml). All candidates should share the same architecture, tokenizer, and pretrained initialization. For LoRA experts, export the adapters into full checkpoints first.
 
 ```yaml
-qwen2-7b-instruct:
-  huggingface_id: Qwen/Qwen2-7B-Instruct
 qwen2-7b-medmcqa:
   local_path: checkpoints/qwen2-7b/medmcqa
 ```
 
-The default configuration expects five locally prepared task experts. Their weights are not included. To use Llama-2 or a different task sequence, update the registry and candidate list. Including the pretrained base checkpoint among candidates is optional.
+We provide LLaMA-Factory [training and export configurations](configs/training/) for preparing experts. See the [checkpoint preparation guide](docs/usage.md#prepare-model-checkpoints) for the commands and configuration details.
 
-## Run RECALL
+### 3. Run RECALL
 
-Set these fields in `configs/main.yaml`:
-
-- `dataset`: the current task used to select representative samples.
-- `main_model`: the reference model, normally the model fine-tuned on that task.
-- `merge_models`: the ordered list of candidate models to merge.
-- `n_clusters`: clusters per hidden layer; the paper uses 20.
-- `similarity_method`: `rbf` by default, with length scale 1.0.
-
-The supplied configuration uses MedMCQA as the current task and its expert as the reference model.
+Set the current task, reference model, and candidate checkpoints in [`configs/main.yaml`](configs/main.yaml), then run:
 
 ```bash
 CUDA_VISIBLE_DEVICES=0 python -m recall.main --config configs/main.yaml
 ```
 
-`configs/feature.yaml` controls batch size, token pooling, input fields, maximum token length, and device. The defaults use mean pooling over instruction and output text, truncate to 512 tokens, and select CUDA when available. Padding tokens are excluded from pooling. Set `device: cpu` for a CPU run or adjust `max_length` for your data.
+| Configuration | Purpose |
+| --- | --- |
+| `dataset` | Current task used to select typical samples |
+| `main_model` | Reference model, normally the expert fine-tuned on the current task |
+| `merge_models` | Candidate checkpoints to merge |
+| `n_clusters` | Number of clusters per hidden layer; default: `20` |
+| `similarity_method` | Representation similarity; default: `rbf` |
+| `nproc_per_node` | Number of processes for feature extraction |
 
-For multiple GPUs, set `nproc_per_node: 2` in the main configuration and run:
+The default configuration merges five Qwen2 task experts, with MedMCQA as the current task. Update the checkpoint registry to point to your trained models. Merged checkpoints are saved under `outputs/models/`.
 
-```bash
-CUDA_VISIBLE_DEVICES=0,1 python -m recall.main --config configs/main.yaml
-```
+For multi-GPU extraction, resumable stages, individual components, and output details, see the **[usage guide](docs/usage.md)**.
 
-Feature extraction distributes examples across processes without duplicating samples. Each process holds one full model. Merging runs on the CPU, accumulates in float32, and keeps the merged model plus one candidate in host memory, with additional memory needed while loading checkpoints. Size RAM accordingly for 7B models.
-
-### Pipeline and outputs
-
-| Stage | Operation | Output |
-| --- | --- | --- |
-| 1 | Extract reference representations on current-task data | `outputs/features/<model>_<dataset>_<pooling>/` |
-| 2 | Cluster each layer and select nearest samples | `clusters/nearest_indices_kmeans.pkl` within that directory |
-| 3 | Deduplicate selected indices across layers | `outputs/typical/` |
-| 4 | Extract reference and candidate representations on selected samples | `outputs/features/typical_features/` |
-| 5 | Compute representation similarities | `similarity_matrix.npy` within that directory |
-| 6 | Softmax over models independently for each layer | `weights_info.pkl` within that directory |
-| 7 | Fuse model parameters | `outputs/models/<count>merge/<reference>_<dataset>_<method>/` |
-
-Set `stage_sequence` to a subset, for example `[5, 6, 7]`, to reuse existing features. Keep the model order and data configuration consistent when resuming. Source YAML files are not rewritten by the pipeline; multi-process extraction writes its runtime configurations under the output directory.
-
-Individual components also have command-line entry points:
+<details>
+<summary><strong>Try the complete pipeline with a tiny model</strong></summary>
 
 ```bash
-python -m recall.feature --config configs/feature.yaml
-python -m recall.cluster --config configs/cluster.yaml
-python -m recall.merge --config configs/merge.yaml
+python scripts/smoke_test.py
 ```
 
-For the full merger, extract all hidden layers (`target_layer: all`). Hidden state 0 is the embedding output. Transformer blocks use their corresponding representation-derived weights; embeddings use the first block's weights, while final normalization and the LM head use uniform weights, following the original implementation. Tied embeddings and output heads are separated when merging to preserve these distinct weights.
+This downloads a tiny random Llama model and runs all seven stages on the CPU, including parameter verification, checkpoint reload, and generation. Generated files are saved under `outputs/smoke/`.
 
-Other similarity choices are `cosine`, `linear_cka`, `kernel_cka`, `euclidean`, and `mmd`. Distances are negated before softmax so closer representations receive greater weight. The default RBF follows the paper's main method.
-
-## Repository layout
-
-```text
-recall/                 Core pipeline, feature extraction, clustering and merging
-configs/                Model/data registries and stage configurations
-configs/training/       Optional LoRA training, export and DeepSpeed examples
-scripts/smoke_test.py    Tiny-model end-to-end example
-requirements.txt        Core dependencies
-requirements-training.txt  Optional LLaMA-Factory dependencies
-```
-
-The repository contains source code, configuration, and documentation. Data, checkpoints, features, logs, and experiment outputs are generated locally and ignored by Git. Paper experiments used LLaMA-Factory for training and OpenCompass/vLLM for evaluation; the old environment-specific OpenCompass configurations are not part of this release, and the small example does not reproduce the paper's benchmark scores.
+</details>
 
 ## Citation
+
+If you find our work useful, please cite our paper:
 
 ```bibtex
 @inproceedings{wang-etal-2025-recall,
@@ -163,4 +127,4 @@ The repository contains source code, configuration, and documentation. Data, che
 
 ## License
 
-[Apache License 2.0](LICENSE).
+This project is released under the [Apache License 2.0](LICENSE).
